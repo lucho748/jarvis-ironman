@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J.A.R.V.I.S.</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#020914;color:#54dfff;
+ font-family:Arial,sans-serif;text-align:center;
+ min-height:100vh;overflow-x:hidden;
+}
+header{padding:25px 10px 5px;letter-spacing:7px}
+h1{font-size:35px;text-shadow:0 0 18px #00cfff}
+#clock{font-size:25px;margin:10px}
+#date{color:#8bbacb;font-size:13px}
+.core{
+ width:220px;height:220px;border-radius:50%;
+ margin:35px auto 25px;display:grid;place-items:center;
+ border:3px solid #16cfff;
+ box-shadow:0 0 20px #00bfff, inset 0 0 30px #007ca8;
+ position:relative;animation:pulse 3s infinite;
+}
+.core:before,.core:after{
+ content:"";position:absolute;border-radius:50%;
+ border:2px solid #168cb9;
+}
+.core:before{inset:13px;border-style:dashed;animation:spin 15s linear infinite}
+.core:after{inset:29px;border-color:#00dfff}
+.arc{font-size:65px;text-shadow:0 0 25px #00cfff}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{box-shadow:0 0 38px #00cfff,inset 0 0 45px #007ca8}}
+button{
+ background:#05263a;color:#62eaff;border:1px solid #20cfff;
+ border-radius:25px;padding:14px 22px;margin:7px;
+ font-size:15px;cursor:pointer;
+}
+button:active{background:#075276}
+#status{color:#a1eaff;margin:15px}
+#answer{
+ margin:18px auto;padding:18px;width:88%;max-width:430px;
+ min-height:90px;border:1px solid #087ca7;
+ border-radius:12px;background:#041625;color:white;
+ line-height:1.6;
+}
+input{
+ background:#041625;border:1px solid #168db9;
+ border-radius:20px;padding:13px;color:white;
+ width:65%;max-width:270px;
+}
+footer{font-size:11px;color:#4d8199;padding:25px}
+</style>
+</head>
+<body>
+<header>
+ <h1>J.A.R.V.I.S.</h1>
+ <div>JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+</header>
+
+<div id="clock">00:00:00</div>
+<div id="date"></div>
+
+<div class="core">
+ <div class="arc">✧</div>
+</div>
+
+<div id="status">SISTEMA EN ESPERA</div>
+
+<button onclick="listen()">🎙 HABLAR CON JARVIS</button>
+<button onclick="speak('A sus órdenes. ¿En qué puedo ayudarle?')">🔊 PROBAR VOZ</button>
+
+<div id="answer">
+ JARVIS: Buenos días. Todos los sistemas están preparados.
+</div>
+
+<div>
+ <input id="message" placeholder="Escribe un comando...">
+ <button onclick="send()">ENVIAR</button>
+</div>
+
+<footer>J.A.R.V.I.S. SYSTEM • VERSION 1.0</footer>
+
+<script>
+function updateClock(){
+ const d=new Date();
+ document.getElementById("clock").textContent=
+ d.toLocaleTimeString("es-MX");
+ document.getElementById("date").textContent=
+ d.toLocaleDateString("es-MX",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+}
+setInterval(updateClock,1000);
+updateClock();
+
+function speak(text){
+ document.getElementById("answer").textContent="JARVIS: "+text;
+ if("speechSynthesis" in window){
+ speechSynthesis.cancel();
+ let u=new SpeechSynthesisUtterance(text);
+ u.lang="es-MX";u.rate=1;
+ speechSynthesis.speak(u);
+ }
+}
+
+function command(text){
+ let t=text.toLowerCase();
+ if(t.includes("hola")) return "Hola. Sistemas en línea. ¿Qué necesita?";
+ if(t.includes("hora")) return "La hora es "+new Date().toLocaleTimeString("es-MX");
+ if(t.includes("fecha")) return "Hoy es "+new Date().toLocaleDateString("es-MX");
+ if(t.includes("cómo estás")) return "Todos mis sistemas funcionan correctamente.";
+ if(t.includes("quién eres")) return "Soy JARVIS, su asistente virtual.";
+ if(t.includes("gracias")) return "Siempre a sus órdenes.";
+ if(t.includes("ayuda")) return "Puede preguntarme la hora, la fecha o pedirme que me presente.";
+ if(t.includes("adiós")) return "Hasta pronto. Quedo a sus órdenes.";
+ return "He recibido su mensaje. Esta versión todavía no tiene conexión a una inteligencia artificial externa.";
+}
+
+function send(){
+ let input=document.getElementById("message");
+ let text=input.value.trim();
+ if(!text)return;
+ input.value="";
+ speak(command(text));
+}
+
+function listen(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){
+ speak("El reconocimiento de voz no está disponible en este navegador.");
+ return;
+ }
+ const rec=new SR();
+ rec.lang="es-MX";
+ rec.onstart=()=>document.getElementById("status").textContent="ESCUCHANDO...";
+ rec.onend=()=>document.getElementById("status").textContent="SISTEMA EN ESPERA";
+ rec.onerror=()=>speak("No pude escucharle. Compruebe el permiso del micrófono.");
+ rec.onresult=e=>{
+ let text=e.results[0][0].transcript;
+ document.getElementById("message").value=text;
+ speak(command(text));
+ };
+ rec.start();
+}
+</script>
+</body>
+</html>
